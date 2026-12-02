@@ -1,11 +1,14 @@
-document.addEventListener('DOMContentLoaded', () => {
-    
+﻿document.addEventListener('DOMContentLoaded', () => {
+
+    // Mouse-like devices only: touch screens skip cursor + tilt effects
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
     // --- 1. Custom Cursor & Magnetic Elements ---
     const cursorDot = document.querySelector('.cursor-dot');
     const cursorOutline = document.querySelector('.cursor-outline');
     const magneticElements = document.querySelectorAll('.magnetic');
 
-    if (window.innerWidth > 768 && cursorDot && cursorOutline) {
+    if (canHover && window.innerWidth > 768 && cursorDot && cursorOutline) {
         window.addEventListener('mousemove', (e) => {
             const posX = e.clientX;
             const posY = e.clientY;
@@ -72,10 +75,16 @@ document.addEventListener('DOMContentLoaded', () => {
         let scrollY = window.scrollY;
         let time = 0;
 
+        let lastWidth = window.innerWidth;
         window.addEventListener('resize', () => {
             width = canvas.width = window.innerWidth;
             height = canvas.height = window.innerHeight;
-            initStarfield();
+            // Mobile browsers fire resize when the URL bar hides/shows (height only);
+            // only rebuild the stars when the width really changes.
+            if (window.innerWidth !== lastWidth) {
+                lastWidth = window.innerWidth;
+                initStarfield();
+            }
         });
 
         window.addEventListener('scroll', () => {
@@ -290,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function initStarfield() {
             layers = LAYER_CONFIGS.map(cfg => ({
                 cfg,
-                stars: Array.from({ length: cfg.count }, () => new Star(cfg))
+                stars: Array.from({ length: Math.round(cfg.count * (width < 768 ? 0.5 : 1)) }, () => new Star(cfg))
             }));
         }
 
@@ -418,7 +427,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- 3. 3D Tilt Effect on Elements ---
-    const tiltElements = document.querySelectorAll('.tilt-element');
+    const tiltElements = canHover ? document.querySelectorAll('.tilt-element') : [];
     tiltElements.forEach(el => {
         el.addEventListener('mouseenter', () => {
             // Override CSS transitions and delays to ensure instant cursor response
@@ -658,4 +667,3 @@ document.addEventListener('DOMContentLoaded', () => {
         updateStickyCardTransforms();
     }
 });
-
